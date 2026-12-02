@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Bannos Home Videos</title>
+  <title>Family Home Videos</title>
   <style>
     :root {
       --bg: #0b0d12;
@@ -853,7 +853,7 @@
           <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
         </svg>
       </div>
-      <h1 id="gateTitle">Bannos Home Videos</h1>
+      <h1 id="gateTitle">Family Home Videos</h1>
       <p>Enter the family password to watch.</p>
       <form id="gateForm" class="gate-form" autocomplete="off">
         <input id="gateInput" class="gate-input" type="password" placeholder="Password" autofocus required />
@@ -873,7 +873,7 @@
               <polygon points="6 4 20 12 6 20 6 4"></polygon>
             </svg>
           </div>
-          <span id="siteTitle">Bannos Home Videos</span>
+          <span id="siteTitle">Family Home Videos</span>
         </div>
 
         <div class="search-wrap">
@@ -1008,19 +1008,19 @@
 
   <script>
     // =========================================================================
-    // CONFIGURATION — Paste your published Google Sheet CSV URL below
+    // CONFIGURATION
     // =========================================================================
     const CONFIG = {
-      siteTitle: "Bannos Home Videos",
+      siteTitle: "Family Home Videos",
       passcode: "Poppy", // Case-insensitive so mobile auto-caps won't trip anyone up
-      sheetCsvUrl: "",   // e.g. "https://docs.google.com/spreadsheets/d/e/2PACX-1vRAWgfMs7dFqkTbxFLid_uart8wYRLRnrerVuBMk_jhsEwY-0PTEhTzrtoJUaT_PQYXDnfdGhUN-8Qf/pubhtml?gid=0&single=true"
+      sheetCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRAWgfMs7dFqkTbxFLid_uart8wYRLRnrerVuBMk_jhsEwY-0PTEhTzrtoJUaT_PQYXDnfdGhUN-8Qf/pub?gid=0&single=true&output=csv",
     };
 
-    // Starter fallback list (used automatically until sheetCsvUrl is filled in)
+    // Offline fallback list (only shown if Google Sheets cannot be reached)
     const FALLBACK_VIDEOS = [
-      { year: "1994", title: "Mom's New Camera", link: "https://youtu.be/xhDjksUfSAo", people: [], events: [], context: "", dadMoments: "" },
-      { year: "1994", title: "Waking Up & Breakfast", link: "https://youtu.be/cneAeQw4UK8", people: [], events: [], context: "", dadMoments: "" },
-      { year: "1994", title: "Piano Practice", link: "https://youtu.be/nX4gNvgQqnY", people: [], events: [], context: "", dadMoments: "" },
+      { year: "1994", title: "Mom's New Camera", link: "https://youtu.be/xhDjksUfSAo", people: ["Mom", "Dad"], events: [], context: "", dadMoments: "" },
+      { year: "1994", title: "Waking Up & Breakfast", link: "https://youtu.be/cneAeQw4UK8", people: ["Valerie", "Stephanie"], events: [], context: "", dadMoments: "" },
+      { year: "1994", title: "Piano Practice", link: "https://youtu.be/nX4gNvgQqnY", people: ["Stephanie", "Valerie"], events: [], context: "", dadMoments: "" },
       { year: "1994", title: "Decorating the Christmas Tree", link: "https://youtu.be/ztwTRl7ef0o", people: [], events: [], context: "", dadMoments: "" },
       { year: "1994", title: "Ballet Class", link: "https://youtu.be/Z2VwDTP2BuI", people: [], events: [], context: "", dadMoments: "" },
       { year: "1994", title: "Christmas Cookies", link: "https://youtu.be/_IunOS6-TGc", people: [], events: [], context: "", dadMoments: "" },
@@ -1029,6 +1029,7 @@
       { year: "1995", title: "Misa Christmas", link: "https://youtu.be/pKcmtA2XZtA", people: [], events: [], context: "", dadMoments: "" },
       { year: "1995", title: "Christmas Morning", link: "https://youtu.be/tnhxRrN0Fb4", people: [], events: [], context: "", dadMoments: "" },
       { year: "1996", title: "Dean's Grill Closing", link: "https://youtu.be/cwQ-SnLOaBw", people: [], events: [], context: "", dadMoments: "" },
+      { year: "1996", title: "Valerie's 7th Birthday", link: "https://youtu.be/yg-sWslu678", people: ["Valerie", "Stephanie"], events: ["Birthday"], context: "Early 1996. Valerie celebrates her 7th birthday with a Snow White–themed bowling party at Fair Lanes with Stephanie, Grandma, and friends—bowling, blowing out candles, and opening gifts.", dadMoments: "" },
       { year: "1998", title: "Valerie NSYNC Performance", link: "https://youtu.be/oINUL1Zq37c", people: [], events: [], context: "", dadMoments: "" },
       { year: "",     title: "Dean's Grill Opening", link: "https://youtu.be/km3rPRVDv2k", people: [], events: [], context: "", dadMoments: "" }
     ];
@@ -1039,7 +1040,7 @@
     const STORAGE_KEYS = {
       unlocked: "fhv_unlocked_v1",
       theme: "fhv_theme_v1",
-      cache: "fhv_catalog_cache_v1"
+      cache: "fhv_catalog_cache_v2"
     };
 
     const state = {
@@ -1078,9 +1079,16 @@
     function normalizeSheetUrl(raw) {
       const url = (raw || "").trim();
       if (!url) return "";
-      if (url.includes("/pubhtml")) {
-        return url.replace("/pubhtml", "/pub?output=csv").replace("?output=csv?", "?output=csv&");
-      }
+
+      try {
+        const parsed = new URL(url);
+        if (parsed.pathname.includes("/pubhtml") || parsed.pathname.endsWith("/pub")) {
+          parsed.pathname = parsed.pathname.replace("/pubhtml", "/pub");
+          parsed.searchParams.set("output", "csv");
+          return parsed.toString();
+        }
+      } catch (_) {}
+
       if (url.includes("/edit")) {
         const idMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
         const gidMatch = url.match(/gid=(\d+)/);
@@ -1264,7 +1272,8 @@
         const r = rows[i];
         const link = idx.link >= 0 ? (r[idx.link] || "").trim() : "";
         const title = idx.title >= 0 ? (r[idx.title] || "").trim() : "";
-        if (!link && !title) continue;
+        // Only display videos that have a link populated
+        if (!link) continue;
 
         out.push(hydrateVideo({
           year: idx.year >= 0 ? r[idx.year] : "",
@@ -1332,13 +1341,16 @@
         }
       } catch (_) {}
 
-      // 2. Fetch fresh CSV from Google Sheets
+      // 2. Fetch fresh CSV from Google Sheets (no extra headers to avoid CORS preflight)
       $("refreshBtn").classList.add("spinning");
       try {
         const sep = csvUrl.includes("?") ? "&" : "?";
-        const res = await fetch(`${csvUrl}${sep}_cb=${Date.now()}`, { cache: "no-store" });
+        const res = await fetch(`${csvUrl}${sep}_cb=${Date.now()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const csvText = await res.text();
+        if (/^\s*<(?:!doctype|html)/i.test(csvText)) {
+          throw new Error("Google Sheets returned HTML instead of CSV");
+        }
         const rows = parseCSV(csvText);
         const freshVideos = rowsToVideos(rows);
 
@@ -1355,7 +1367,7 @@
             showToast("Video catalog updated");
           }
         } else if (forceNotify) {
-          showToast("Sheet loaded, but no video rows were found.");
+          showToast("Sheet loaded, but no linked video rows were found.");
         }
       } catch (err) {
         console.error("Failed to fetch Google Sheet CSV:", err);
